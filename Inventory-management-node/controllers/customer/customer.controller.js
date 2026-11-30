@@ -8,7 +8,9 @@ module.exports = {
     getCustomer: async (req, res) => {
         try {
             // Check role or If id is present in params
-            const filter = req.params.id ? (req.user.role === ADMIN ? { _id: req.param.id, ...req.query } : { _id: req.params.id, userId: req.user.id, ...req.query }) : req.user.role === ADMIN ? { ...req.query } : { userId: req.user.id, ...req.query };
+            const filter = req.user.role === ADMIN
+                ? { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}) }
+                : { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}), userId: req.user.id };
 
             const customerData = await DB.customer.find(filter).select("-createdAt -updatedAt").sort({ createdAt: -1 });
 

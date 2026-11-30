@@ -26,6 +26,7 @@ const ExpenseTrackerTable = () => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleDelete = async (expenseID) => {
@@ -40,7 +41,7 @@ const ExpenseTrackerTable = () => {
 
     const handleDownloadCSV = async () => {
         try {
-            const response = await axios.get("http://localhost:5500/api/csv", {
+            const response = await axios.get(`${Url}/csv`, {
                 params: { type: "expense" },
                 headers: { ...config.headers },
                 responseType: "blob",

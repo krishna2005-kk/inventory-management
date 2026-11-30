@@ -12,12 +12,11 @@ const ResetPassword = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const email = location.state?.email || ""; // Get email from ForgotPassword.js
+    const resetToken = location.state?.resetToken || "";
 
     const handleResetPassword = async () => {
-        // Check if email exists
-        if (!email) {
-            toast.error("Error: No email provided.");
+        if (!resetToken) {
+            toast.error("Please verify your OTP before resetting the password.");
             return;
         }
 
@@ -34,7 +33,7 @@ const ResetPassword = () => {
         try {
             // Send password reset request
             const response = await axios.put(`${Url}/user/reset-password`, {
-                email,
+                resetToken,
                 password: newPassword
             });
 

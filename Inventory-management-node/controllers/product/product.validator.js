@@ -17,7 +17,7 @@ module.exports = {
             productName: Joi.string().required(),
             stock: Joi.number(),
             unit: Joi.string(),
-            hsnCode: Joi.string(),
+            hsnCode: Joi.string().allow(""),
         }),
 
         params: Joi.object({

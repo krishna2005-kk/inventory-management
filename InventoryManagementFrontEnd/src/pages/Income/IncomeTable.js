@@ -25,6 +25,7 @@ const IncomeTable = () => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleDelete = async (incomeID) => {
@@ -39,7 +40,7 @@ const IncomeTable = () => {
 
     const handleDownloadCSV = async () => {
         try {
-            const response = await axios.get("http://localhost:5500/api/csv", {
+            const response = await axios.get(`${Url}/csv`, {
                 params: { type: "income" },
                 headers: { ...config.headers },
                 responseType: "blob",

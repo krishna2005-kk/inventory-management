@@ -16,7 +16,7 @@ const ExpenseTrackerForm = () => {
         note: "",
     });
 
-    const [loading, setLoading] = useState(false);
+    const [, setLoading] = useState(false);
 
     const URL = Url + "/expense";
 
@@ -79,6 +79,7 @@ const ExpenseTrackerForm = () => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const handleCancel = () => {

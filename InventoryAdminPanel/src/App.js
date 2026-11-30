@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Route, Routes, useLocation, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Login from "./components/Login";
@@ -25,6 +25,28 @@ const Layout = ({ children }) => {
 };
 
 // Component to update tab title based on the current route
+const hasAdminSession = () => {
+  try {
+    const token = localStorage.getItem("token");
+    if (!token) return false;
+
+    const encodedPayload = token.split(".")[1];
+    if (!encodedPayload) return false;
+
+    const payload = JSON.parse(
+      window.atob(encodedPayload.replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    return payload.role === "admin" && payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+};
+
+const RequireAdmin = ({ children }) => {
+  return hasAdminSession() ? children : <Navigate to="/login" replace />;
+};
+
+// Update the browser tab title for the current page.
 const TabTitleUpdater = () => {
   const location = useLocation();
 
@@ -32,19 +54,19 @@ const TabTitleUpdater = () => {
     // Set the tab title based on the current route
     switch (location.pathname) {
       case "/dashboard":
-        document.title = "📊 Dashboard | Admin Panel";
+        document.title = "Dashboard | Admin Panel";
         break;
       case "/customers":
-        document.title = "👥 Customers | Admin Panel";
+        document.title = "Customers | Admin Panel";
         break;
       case "/settings":
-        document.title = "⚙️ Settings | Admin Panel";
+        document.title = "Settings | Admin Panel";
         break;
       case "/login":
-        document.title = "🔐 Login | Admin Panel";
+        document.title = "Login | Admin Panel";
         break;
       case "/signup":
-        document.title = "📝 Signup | Admin Panel";
+        document.title = "Create Admin | Admin Panel";
         break;
       default:
         document.title = "Admin Panel";
@@ -86,31 +108,37 @@ function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+        <Route path="/signup" element={<RequireAdmin><Signup /></RequireAdmin>} />
 
         {/* Protected Routes */}
         <Route
           path="/dashboard"
           element={
-            <Layout>
-              <Dashboard />
-            </Layout>
+            <RequireAdmin>
+              <Layout>
+                <Dashboard />
+              </Layout>
+            </RequireAdmin>
           }
         />
         <Route
           path="/customers"
           element={
-            <Layout>
-              <Customers />
-            </Layout>
+            <RequireAdmin>
+              <Layout>
+                <Customers />
+              </Layout>
+            </RequireAdmin>
           }
         />
         <Route
           path="/settings"
           element={
-            <Layout>
-              <Settings />
-            </Layout>
+            <RequireAdmin>
+              <Layout>
+                <Settings />
+              </Layout>
+            </RequireAdmin>
           }
         />
 

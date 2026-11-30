@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 import "./PremiumPage.css";
 import image from "../../images/stock.jpg";
 import { Url, config } from "../../Url";
@@ -13,8 +12,8 @@ const PremiumPage = () => {
   const [isPaymentSuccess, setIsPaymentSuccess] = useState(false); // State to control modal visibility
   const [paymentDetails, setPaymentDetails] = useState({}); // State to store payment details
   const [isLoading, setIsLoading] = useState(false); // Loading state
-
-  const navigate = useNavigate();
+  const [isPaymentLoading, setIsPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   // Fetch subscription data
   const fetchSubscriptionData = async () => {
@@ -42,6 +41,7 @@ const PremiumPage = () => {
 
   // Load Razorpay script
   const loadScript = (src) => {
+    if (window.Razorpay) return Promise.resolve(true);
     return new Promise((resolve) => {
       const script = document.createElement("script");
       script.src = src;
@@ -67,100 +67,66 @@ const PremiumPage = () => {
   };
 
   // Display Razorpay payment form
-  const displayRazorpay = async (amount, planName) => {
-    const res = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
+  const displayRazorpay = async (planId, planName) => {
+    if (isPaymentLoading) return;
+    setPaymentError("");
+    setIsPaymentLoading(true);
 
-    if (!res) {
-      alert("Razorpay SDK failed to load. Are you online?");
-      return;
-    }
+    try {
+      const sdkLoaded = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
+      if (!sdkLoaded) throw new Error("Razorpay checkout could not load. Check your internet connection.");
 
-    // Create an order
-    const result = await axios.post(`${Url}/payment/createOrder`, {
-      amount: amount * 100, // Convert to paise
-      currency: "INR",
-    });
+      const orderResult = await axios.post(`${Url}/payment/createOrder`, { planId }, config);
+      const { amount: orderAmount, id: orderId, currency, key_id: keyId } = orderResult.data || {};
+      if (!orderAmount || !orderId || !currency || !keyId) {
+        throw new Error("The server returned incomplete payment order details.");
+      }
 
-    if (!result) {
-      alert("Server error. Are you online?");
-      return;
-    }
+      const paymentObject = new window.Razorpay({
+        key: keyId,
+        amount: String(orderAmount),
+        currency,
+        name: "Stocknest",
+        description: planName,
+        image,
+        order_id: orderId,
+        handler: async (response) => {
+          try {
+            const verification = await axios.post(`${Url}/payment/verifyPayment`, {
+              orderCreationId: orderId,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpayOrderId: response.razorpay_order_id,
+              razorpaySignature: response.razorpay_signature,
+            }, config);
 
-    const { amount: orderAmount, id: order_id, currency } = result.data;
+            if (verification.data.msg !== "success") {
+              throw new Error(verification.data.error || "Payment verification failed.");
+            }
 
-    // Razorpay options
-    const options = {
-      key: process.env.RAZORPAY_KEY_ID, // Replace with your Razorpay Test Key ID
-      amount: orderAmount.toString(),
-      currency: currency,
-      name: "Stocknest",
-      description: planName,
-      image: `${image}`,
-      order_id: order_id,
-      handler: async function (response) {
-        const data = {
-          orderCreationId: order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpayOrderId: response.razorpay_order_id,
-          razorpaySignature: response.razorpay_signature,
-        };
-
-        // Verify payment
-        const result = await axios.post(`${Url}/payment/verifyPayment`, data);
-
-        if (result.data.msg === "success") {
-          // Show the payment success modal
-          handlePaymentSuccess(response.razorpay_payment_id, amount, "success");
-
-          // Update user's expiry date
-          const userData = await axios.get(`${Url}/user`, config);
-          const currentExpiryDate = userData.data.payload[0].expiryDate || moment().format("YYYY-MM-DD");
-
-          let newExpiryDate;
-          let planInfo = "";
-
-          switch (amount) {
-            case 1299:
-              newExpiryDate = moment(currentExpiryDate).add(3, "months").format("YYYY-MM-DD");
-              planInfo = "3 Months Plan";
-              break;
-            case 499:
-              newExpiryDate = moment(currentExpiryDate).add(1, "month").format("YYYY-MM-DD");
-              planInfo = "1 Month Plan";
-              break;
-            case 4999:
-              newExpiryDate = moment(currentExpiryDate).add(1, "year").format("YYYY-MM-DD");
-              planInfo = "1 Year Plan";
-              break;
-            default:
-              console.error("Invalid payment amount");
-              return;
+            handlePaymentSuccess(response.razorpay_payment_id, orderAmount / 100, "success");
+            await fetchSubscriptionData();
+          } catch (error) {
+            setPaymentError(error.response?.data?.error || error.message || "Payment verification failed.");
+          } finally {
+            setIsPaymentLoading(false);
           }
+        },
+        modal: {
+          ondismiss: () => setIsPaymentLoading(false),
+        },
+        prefill: { name: "", email: "", contact: "" },
+        theme: { color: "#d3dc00" },
+      });
 
-          // Update expiry date in the backend
-          await axios.put(`${Url}/user/update-profile`, { expiryDate: newExpiryDate, plan: planInfo }, config);
-
-          // Fetch the updated subscription data
-          await fetchSubscriptionData(); // Fetch latest data
-        } else {
-          alert("Payment verification failed");
-        }
-      },
-      prefill: {
-        name: "Tony Stark",
-        email: "test@example.com",
-        contact: "9999999999",
-      },
-      notes: {
-        address: "Test Address",
-      },
-      theme: {
-        color: "#d3dc00",
-      },
-    };
-
-    const paymentObject = new window.Razorpay(options);
-    paymentObject.open();
+      paymentObject.on("payment.failed", (event) => {
+        setPaymentError(event.error?.description || "Payment failed. Please try again.");
+        setIsPaymentLoading(false);
+      });
+      paymentObject.open();
+    } catch (error) {
+      setPaymentError(error.response?.data?.error || error.response?.data?.message || error.message || "Could not start checkout.");
+      setIsPaymentLoading(false);
+    }
   };
 
   return (
@@ -171,6 +137,7 @@ const PremiumPage = () => {
         <p className="premium-description">
           Unlock advanced features and take your business to the next level with our premium plans.
         </p>
+        {paymentError && <p className="payment-error" role="alert">{paymentError}</p>}
 
         {/* Plan Expiry Section */}
         <div className="plan-expiry">
@@ -223,10 +190,11 @@ const PremiumPage = () => {
               <li>Advanced reporting tools</li>
             </ul>
             <button
-              onClick={() => displayRazorpay(499, "1 Month Plan")}
+              onClick={() => displayRazorpay("month", "1 Month Plan")}
+              disabled={isPaymentLoading}
               className="buy-now-button"
             >
-              Buy Now
+              {isPaymentLoading ? "Processing..." : "Buy Now"}
             </button>
           </div>
         </div>
@@ -248,10 +216,11 @@ const PremiumPage = () => {
               <li>Save 10% compared to monthly billing</li>
             </ul>
             <button
-              onClick={() => displayRazorpay(1299, "3 Months Plan")}
+              onClick={() => displayRazorpay("quarter", "3 Months Plan")}
+              disabled={isPaymentLoading}
               className="buy-now-button"
             >
-              Buy Now
+              {isPaymentLoading ? "Processing..." : "Buy Now"}
             </button>
           </div>
         </div>
@@ -272,10 +241,11 @@ const PremiumPage = () => {
               <li>Save 25% compared to monthly billing</li>
             </ul>
             <button
-              onClick={() => displayRazorpay(4999, "1 Year Plan")}
+              onClick={() => displayRazorpay("year", "1 Year Plan")}
+              disabled={isPaymentLoading}
               className="buy-now-button"
             >
-              Buy Now
+              {isPaymentLoading ? "Processing..." : "Buy Now"}
             </button>
           </div>
         </div>

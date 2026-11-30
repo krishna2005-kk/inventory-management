@@ -8,7 +8,9 @@ module.exports = {
     getPurchase: async (req, res) => {
         try {
             // Chekck if id is present in params
-            const filter = req.params.id ? (req.user.role === ADMIN ? { _id: req.param.id, ...req.query } : { _id: req.params.id, userId: req.user.id, ...req.query }) : req.user.role === ADMIN ? { ...req.query } : { userId: req.user.id, ...req.query };
+            const filter = req.user.role === ADMIN
+                ? { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}) }
+                : { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}), userId: req.user.id };
 
             // Fetch purchaseBill & purchaseItems with populated productId and vendorId
             const purchaseBills = await DB.purchase.find(filter).populate("userId", "-password -otp -otpExpiry -role -createdAt -updatedAt").populate("vendorId", "-createdAt -updatedAt -userId").sort({ createdAt: -1 }).lean();
@@ -16,7 +18,8 @@ module.exports = {
             const purchaseBillIds = purchaseBills.map(bill => bill._id);
 
             const purchaseItems = await DB.purchaseItem.find({
-                purchaseBillId: { $in: purchaseBillIds }
+                purchaseBillId: { $in: purchaseBillIds },
+                ...(req.user.role === ADMIN ? {} : { userId: req.user.id })
             })
             .populate("productId", "-createdAt -updatedAt -userId")
             .lean()
@@ -85,7 +88,7 @@ module.exports = {
 
             // Update stock in product model (increase stock)
             for (const update of productUpdates) {
-                await DB.product.findByIdAndUpdate(update.productId, { $inc: { stock: update.qty } }, { new: true });
+                await DB.product.findOneAndUpdate({ _id: update.productId, userId }, { $inc: { stock: update.qty } }, { new: true });
             }
 
             // Create transaction reports
@@ -122,18 +125,28 @@ module.exports = {
             const existingPurchaseBill = await DB.purchase.findOne({ _id: purchaseBillId, userId })
             if (!existingPurchaseBill) return response.NOT_FOUND({ res, message: messages.PURCHASE_NOT_FOUND });
 
-            // Retrieve existing purchase items to adjust stock
-            const existingItems = await DB.purchaseItem.find({ purchaseBillId });
-
-            // Restore old stock
-            for (const item of existingItems) {
-                await DB.product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.qty } }, { new: true });
+            const vendorId = req.body.vendorId || existingPurchaseBill.vendorId;
+            if (!(await DB.vendor.findOne({ _id: vendorId, userId }))) {
+                return response.NOT_FOUND({ res, message: messages.VENDOR_NOT_FOUND });
             }
 
-            // Delete existing purchase items
-            await DB.purchaseItem.deleteMany({ purchaseBillId });
+            // Retrieve existing purchase items to adjust stock
+            const existingItems = await DB.purchaseItem.find({ purchaseBillId, userId });
 
-            // Check all products existence
+            // Do not remove quantity that has already been consumed by sales.
+            const existingQtyByProduct = new Map();
+            for (const item of existingItems) {
+                const key = String(item.productId);
+                existingQtyByProduct.set(key, (existingQtyByProduct.get(key) || 0) + item.qty);
+            }
+            for (const [productId, qty] of existingQtyByProduct) {
+                const product = await DB.product.findOne({ _id: productId, userId });
+                if (!product || product.stock < qty) {
+                    return response.BAD_REQUEST({ res, message: "This purchase cannot be updated because some of its stock has already been used." });
+                }
+            }
+
+            // Check all products before changing stock or removing the current bill items
             let productUpdates = [];
             for (const item of purchaseBillItems) {
                 const product = await DB.product.findOne({ _id: item.productId, userId });
@@ -143,15 +156,23 @@ module.exports = {
                 productUpdates.push({ productId: item.productId, qty: item.qty });
             }
 
+            // Restore old stock
+            for (const item of existingItems) {
+                await DB.product.findOneAndUpdate({ _id: item.productId, userId }, { $inc: { stock: -item.qty } });
+            }
+
+            // Delete existing purchase items
+            await DB.purchaseItem.deleteMany({ purchaseBillId });
+
             // Update Purchase Bill
-            await DB.purchase.findByIdAndUpdate(purchaseBillId, { ...req.body }, { new: true });
+            await DB.purchase.findOneAndUpdate({ _id: purchaseBillId, userId }, { ...req.body, vendorId }, { new: true });
 
             // Create new purchase items
             const newPurchaseItems = purchaseBillItems.map(item => ({
                 userId,
                 productId: item.productId,
                 purchaseBillId,
-                vendorId: existingPurchaseBill.vendorId,
+                vendorId,
                 qty: item.qty,
                 unit: item.unit,
                 rate: item.rate,
@@ -164,14 +185,15 @@ module.exports = {
 
             // Update stock in product model (increase stock)
             for (const update of productUpdates) {
-                await DB.product.findByIdAndUpdate(update.productId, { $inc: { stock: update.qty } }, { new: true });
+                await DB.product.findOneAndUpdate({ _id: update.productId, userId }, { $inc: { stock: update.qty } }, { new: true });
             }
 
             // Update report
-            if (await DB.report.findOne({ purchaseBillId })) {
-                await DB.report.findOneAndUpdate({ purchaseBillId }, {
+            if (await DB.report.findOne({ purchaseBillId, userId })) {
+                await DB.report.findOneAndUpdate({ purchaseBillId, userId }, {
                     billNo: req.body.billNo,
                     billDate: req.body.billDate,
+                    vendorId,
                     amount: req.body.totalAmount,
                     GSTPercentage: req.body.GSTPercentage,
                     GSTAmount: req.body.GSTAmount,
@@ -188,11 +210,30 @@ module.exports = {
     /* Delete Purchase Bill API */
     deletePurchase: async (req, res) => {
         try {
-            if (!(await DB.purchase.findOne({ _id: req.params.id }))) return response.NOT_FOUND({ res, message: messages.PURCHASE_NOT_FOUND });
+            const userId = req.user.id;
+            const purchaseBill = await DB.purchase.findOne({ _id: req.params.id, userId });
+            if (!purchaseBill) return response.NOT_FOUND({ res, message: messages.PURCHASE_NOT_FOUND });
 
-            await DB.purchase.findByIdAndDelete(req.params.id)
-            await DB.purchaseItem.deleteMany({ purchaseBillId: req.params.id })
-            await DB.report.deleteMany({ purchaseBillId: req.params.id })
+            const purchaseItems = await DB.purchaseItem.find({ purchaseBillId: req.params.id, userId });
+            const qtyByProduct = new Map();
+            for (const item of purchaseItems) {
+                const key = String(item.productId);
+                qtyByProduct.set(key, (qtyByProduct.get(key) || 0) + item.qty);
+            }
+            for (const [productId, qty] of qtyByProduct) {
+                const product = await DB.product.findOne({ _id: productId, userId });
+                if (!product || product.stock < qty) {
+                    return response.BAD_REQUEST({ res, message: "This purchase cannot be deleted because some of its stock has already been used." });
+                }
+            }
+
+            for (const [productId, qty] of qtyByProduct) {
+                await DB.product.findOneAndUpdate({ _id: productId, userId }, { $inc: { stock: -qty } });
+            }
+
+            await DB.purchase.deleteOne({ _id: req.params.id, userId });
+            await DB.purchaseItem.deleteMany({ purchaseBillId: req.params.id, userId });
+            await DB.report.deleteMany({ purchaseBillId: req.params.id, userId });
 
             return response.OK({ res, message: messages.PURCHASE_DELETED_SUCCESSFULLY });
         } catch (error) {

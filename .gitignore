@@ -1,0 +1,20 @@
+﻿# Dependencies
+**/node_modules/
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Generated build/test output
+**/build/
+**/dist/
+**/coverage/
+
+# Runtime-generated data
+Inventory-management-node/uploads/
+Inventory-management-node/generated-pdfs/
+
+# OS files
+.DS_Store
+Thumbs.db

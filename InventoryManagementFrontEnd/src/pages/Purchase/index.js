@@ -61,6 +61,7 @@ const PurchaseBillList = (props) => {
     useEffect(() => {
         fetchData();
         fetchVendors();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filter]);
 
     const handleRowClick = (item) => {
@@ -69,7 +70,7 @@ const PurchaseBillList = (props) => {
 
     const handleDownloadCSV = async () => {
         try {
-            const response = await axios.get("http://localhost:5500/api/csv", {
+            const response = await axios.get(`${Url}/csv`, {
                 params: { type: "purchase" },
                 headers: { ...config.headers },
                 responseType: "blob",

@@ -46,7 +46,7 @@ const Customer = (props) => {
         state: "",
         city: "",
     });
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
     const [cities, setCities] = useState([]); // Cities based on selected state
 
     const URL = Url + "/customer";
@@ -115,6 +115,7 @@ const Customer = (props) => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const handleCancel = () => {

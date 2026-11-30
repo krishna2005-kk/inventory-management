@@ -1,95 +1,80 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { FaEye, FaEyeSlash } from "react-icons/fa"; // Eye icons
-import signupImage from "../assets/SignupImage.png"; // Import signup image
+import { Link, useNavigate } from "react-router-dom";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+import axios from "axios";
+import { toast } from "react-toastify";
+import signupImage from "../assets/SignupImage.png";
+import { Url, config } from "../Url";
 import "../styles/Signup.css";
 
 const Signup = () => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false); // Toggle password visibility
-  const [acceptedTerms, setAcceptedTerms] = useState(false); // Terms checkbox
+  const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSignup = (e) => {
-    e.preventDefault();
+  const handleSignup = async (event) => {
+    event.preventDefault();
+    setError("");
 
-    // Basic validation
-    if (!username || !email || !password) {
-      setError("All fields are required");
+    if (!localStorage.getItem("token")) {
+      setError("Sign in as an administrator before creating another admin account.");
+      return;
+    }
+    if (!acceptedTerms) {
+      setError("Please accept the terms and conditions.");
       return;
     }
 
-    // Replace with API call later
-    // Example: axios.post("/api/signup", { username, email, password })
-    alert("Signup successful! Please login.");
-    navigate("/login"); // Redirect to login page
+    setLoading(true);
+    try {
+      await axios.post(`${Url}/user/admin`, { username, email, password }, config);
+      toast.success("Admin account created successfully.");
+      navigate("/dashboard", { state: { adminCreated: true } });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to create the admin account.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="signup-container">
       <div className="signup-box">
         <div className="signup-image">
-          <img src={signupImage} alt="Signup" />
+          <img src={signupImage} alt="Admin account setup" />
         </div>
         <div className="signup-form">
-          <h2>Join Us!</h2>
-          <p className="subtitle">Create your account</p>
+          <h2>Create Admin</h2>
+          <p className="subtitle">An existing administrator must be signed in.</p>
           <form onSubmit={handleSignup}>
             <div className="form-group">
-              <input
-                type="text"
-                placeholder="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
+              <input type="text" placeholder="Username" value={username} onChange={(event) => setUsername(event.target.value)} required />
             </div>
             <div className="form-group">
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+              <input type="email" placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} required />
             </div>
             <div className="form-group password-group">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="toggle-password"
-                onClick={() => setShowPassword(!showPassword)}
-              >
+              <input type={showPassword ? "text" : "password"} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+              <button type="button" className="toggle-password" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((visible) => !visible)}>
                 {showPassword ? <FaEyeSlash /> : <FaEye />}
               </button>
             </div>
             <div className="terms-group">
-              <input
-                type="checkbox"
-                id="terms"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-              />
+              <input type="checkbox" id="terms" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
               <label htmlFor="terms">I accept the terms and conditions</label>
             </div>
-            {error && <p className="error-message">{error}</p>}
-            <button type="submit" disabled={!acceptedTerms}>
-              Signup
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button type="submit" disabled={loading || !acceptedTerms}>
+              {loading ? "Creating..." : "Create Admin"}
             </button>
           </form>
           <div className="navigation-link">
-            <p>
-              Already have an account? <Link to="/login">Login</Link>
-            </p>
+            <p><Link to="/login">Back to Login</Link></p>
           </div>
         </div>
       </div>

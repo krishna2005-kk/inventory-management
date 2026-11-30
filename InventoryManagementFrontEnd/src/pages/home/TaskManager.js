@@ -11,7 +11,7 @@ const TaskManager = () => {
         status: "High",
     });
     const [tasks, setTasks] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
     const [editMode, setEditMode] = useState(false);
     const [currentTaskId, setCurrentTaskId] = useState(null);
     const [filters, setFilters] = useState({
@@ -24,6 +24,7 @@ const TaskManager = () => {
     // Fetch tasks on component mount
     useEffect(() => {
         fetchTasks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Fetch tasks list

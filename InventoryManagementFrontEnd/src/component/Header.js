@@ -18,7 +18,7 @@ import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 import "../Css/CustomModal.css";
 import "../Css/Sidebar.css";
-import { Url, config } from "../Url";
+import { Url, ServerUrl, config } from "../Url";
 import moment from "moment";
 
 const Header = () => {
@@ -43,7 +43,7 @@ const Header = () => {
 
       // Update profile picture
       if (userData?.profileImage) {
-        setProfilePicture(`http://localhost:5500${userData.profileImage}`);
+      setProfilePicture(`${ServerUrl}${userData.profileImage}`);
       }
 
       // Update shop name

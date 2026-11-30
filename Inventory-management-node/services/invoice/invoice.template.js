@@ -1,4 +1,17 @@
 const moment = require('moment');
+const fs = require('fs');
+const path = require('path');
+const logoPath = path.join(__dirname, '..', '..', 'images', 'stock.jpg');
+const logoDataUri = fs.existsSync(logoPath)
+    ? `data:image/jpeg;base64,${fs.readFileSync(logoPath).toString('base64')}`
+    : '';
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+}[character]));
 
 module.exports = {
     invoiceHTML: ({ bill }) => {
@@ -153,13 +166,13 @@ module.exports = {
                     <div class="header-section">
                         <!-- Company Logo on the Left -->
                         <div class="logo">
-                            <img src="http://localhost:5500/images/stock.jpg" alt="Company Logo" class="logo">
+                            <img src="${logoDataUri}" alt="Company Logo" class="logo">
                         </div>
 
                         <!-- Header Details on the Right -->
                         <div class="header">
                             <h1>INVOICE</h1>
-                            <p>Invoice Number: <span class="highlight">${bill.billNo}</span></p>
+                            <p>Invoice Number: <span class="highlight">${escapeHtml(bill.billNo)}</span></p>
                             <p>Date: <span class="highlight">${moment(bill.billDate).format("DD/MM/YYYY")}</span></p>
                         </div>
                     </div>
@@ -168,15 +181,15 @@ module.exports = {
                     <div class="details">
                         <div class="left">
                             <h2>Bill From:</h2>
-                            <p>${bill.userId.username}</p>
-                            <p>Email: ${bill.userId.email}</p>
+                            <p>${escapeHtml(bill.userId?.username || 'Unavailable account')}</p>
+                            <p>Email: ${escapeHtml(bill.userId?.email || '')}</p>
                         </div>
                         <div class="right">
                             <h2>Bill To:</h2>
-                            <p>${bill.customerId?.customerName || 'Unavailable customer'}</p>
-                            <p>Mobile: ${bill.customerId.mobileNo}</p>
-                            <p>City: ${bill.customerId.city}</p>
-                            <p>State: ${bill.customerId.state}</p>
+                            <p>${escapeHtml(bill.customerId?.customerName || 'Unavailable customer')}</p>
+                            <p>Mobile: ${escapeHtml(bill.customerId?.mobileNo || '')}</p>
+                            <p>City: ${escapeHtml(bill.customerId?.city || '')}</p>
+                            <p>State: ${escapeHtml(bill.customerId?.state || '')}</p>
                         </div>
                     </div>
 
@@ -197,14 +210,14 @@ module.exports = {
                         <tbody>
                             ${bill.saleItems.map((item) => `
                                 <tr>
-                                    <td>${item.productId?.productName || 'Unavailable product'}</td>
-                                    <td>${item.qty}</td>
-                                    <td>${item.productId?.hsnCode || 'Unavailable product'}</td>
-                                    <td>${item.unit}</td>
-                                    <td>₹${item.rate}</td>
-                                    ${bill.isGSTBill ? `<td>${item.GSTPercentage}%</td>` : ""}
-                                    ${bill.isGSTBill ? `<td>₹${item.GSTAmount}</td>` : ""}
-                                    <td>₹${item.totalAmount}</td>
+                                    <td>${escapeHtml(item.productId?.productName || 'Unavailable product')}</td>
+                                    <td>${escapeHtml(item.qty)}</td>
+                                    <td>${escapeHtml(item.productId?.hsnCode || 'Unavailable product')}</td>
+                                    <td>${escapeHtml(item.unit)}</td>
+                                    <td>₹${escapeHtml(item.rate)}</td>
+                                    ${bill.isGSTBill ? `<td>${escapeHtml(item.GSTPercentage)}%</td>` : ""}
+                                    ${bill.isGSTBill ? `<td>₹${escapeHtml(item.GSTAmount)}</td>` : ""}
+                                    <td>₹${escapeHtml(item.totalAmount)}</td>
                                 </tr>
                             `).join("")}
                         </tbody>
@@ -213,15 +226,15 @@ module.exports = {
                     <!-- Total & Remarks Section -->
                     <div class="total-remarks-container">
                         <div class="footer">
-                            <p>Remarks: ${bill.remarks}</p>
+                            <p>Remarks: ${escapeHtml(bill.remarks)}</p>
                         </div>
                         <div class="total">
-                            <p>Total Amount: <span class="highlight">₹${bill.totalAmount}</span></p>
+                            <p>Total Amount: <span class="highlight">₹${escapeHtml(bill.totalAmount)}</span></p>
                             ${bill.isGSTBill ? `
-                                <p>GST(%): <span class="highlight">${bill.GSTPercentage}%</span></p>
-                                <p>GST Amount: <span class="highlight">₹${bill.GSTAmount}</span></p>
+                                <p>GST(%): <span class="highlight">${escapeHtml(bill.GSTPercentage)}%</span></p>
+                                <p>GST Amount: <span class="highlight">₹${escapeHtml(bill.GSTAmount)}</span></p>
                             ` : ""}
-                            <p>Final Amount: <span class="highlight">₹${bill.finalAmount}</span></p>
+                            <p>Final Amount: <span class="highlight">₹${escapeHtml(bill.finalAmount)}</span></p>
                         </div>
                     </div>
 

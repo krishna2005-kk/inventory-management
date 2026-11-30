@@ -30,7 +30,7 @@ module.exports = {
 
             const filter = req.user.role === ADMIN ? { _id: req.params.id } : { _id: req.params.id, userId: req.user.id };
 
-            const deleteSummary = await DB.report.findByIdAndDelete(filter);
+            const deleteSummary = await DB.report.findOneAndDelete(filter);
             if (!deleteSummary) return response.NOT_FOUND({ res });
 
             return response.OK({ res, payload: { deleteSummary } });

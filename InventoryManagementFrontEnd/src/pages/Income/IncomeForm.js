@@ -16,7 +16,7 @@ const IncomeForm = () => {
         note: "",
     });
 
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
 
     const URL = Url + "/income";
 
@@ -73,6 +73,7 @@ const IncomeForm = () => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const handleCancel = () => {

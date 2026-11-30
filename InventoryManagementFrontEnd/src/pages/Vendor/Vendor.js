@@ -46,7 +46,7 @@ const Vendor = (props) => {
         state: "",
         city: "",
     });
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
     const [cities, setCities] = useState([]);
 
     const URL = Url + "/vendor";
@@ -114,6 +114,7 @@ const Vendor = (props) => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const handleCancel = () => {

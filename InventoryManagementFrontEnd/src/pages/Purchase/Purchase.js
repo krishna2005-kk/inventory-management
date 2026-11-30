@@ -60,6 +60,7 @@ const PurchaseBill = () => {
         if (isUpdating && params.id && allProducts.length > 0) {
             fetchPurchaseBill(params.id);
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isUpdating, params.id, allProducts]);
 
 

@@ -50,12 +50,12 @@ const PricingPage = () => {
 
       {/* Hero Section  */}
       <section id="hero">
-        <div class="hero-content">
+        <div className="hero-content">
           <h1>Revolutionize Your Stock Management</h1>
           <p>Efficient, intuitive, and scalable solutions for businesses of all sizes. Take control of your inventory with StockNest.</p>
-          <a href="/signup" class="cta-button">Get Started Now →</a>
+          <a href="/signup" className="cta-button">Get Started Now →</a>
         </div>
-        <div class="hero-image">
+        <div className="hero-image">
           {/* <img src="https://via.placeholder.com/500x400" alt="Placeholder Image"> */}
         </div>
       </section>
@@ -67,7 +67,7 @@ const PricingPage = () => {
         <p>StockNest was born from a founder’s vision to simplify stock management for businesses of all sizes. Inspired by the challenges faced in tracking inventory, managing stock levels, and optimizing supply chains, our mission is to revolutionize how businesses handle their stock. Our goal is to provide an intuitive and powerful tool that streamlines stock management, saving time and reducing errors.</p>
         <p>Our mission is clear: to deliver a cost-effective, efficient, and scalable solution tailored to the unique needs of modern businesses.</p>
         <p>With StockNest, experience the perfect blend of innovation and practicality, offering a solution designed by experts who understand the complexities of stock management.</p>
-        <a href="/signup" class="explore-now">Explore Now →</a>
+        <a href="/signup" className="explore-now">Explore Now →</a>
       </section>
 
       {/* Features Section */}
@@ -301,7 +301,7 @@ const PricingPage = () => {
         {/* Copyright Section */}
         <div className="copyright-section">
           <p className="copyright-text">
-            Copyright © 2025 StockNest | All Rights Reserved |{" "}
+            Copyright Â© 2025 StockNest | All Rights Reserved |{" "}
             <a href="/terms-conditions" className="copyright-link">
               Terms and Conditions
             </a>{" "}

@@ -62,6 +62,7 @@ const SaleBillList = (props) => {
     useEffect(() => {
         fetchData();
         fetchCustomers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filter]);
 
     const handleRowClick = (item) => {
@@ -70,7 +71,7 @@ const SaleBillList = (props) => {
 
     const handleDownloadCSV = async () => {
         try {
-            const response = await axios.get("http://localhost:5500/api/csv", {
+            const response = await axios.get(`${Url}/csv`, {
                 params: { type: "sale" },
                 headers: { ...config.headers },
                 responseType: "blob",
@@ -105,7 +106,7 @@ const SaleBillList = (props) => {
     const handlePrint = async (id) => {
         setIsPrinting(true);
         try {
-            const response = await axios.get(`http://localhost:5500/api/invoice/${id}`, config);
+            const response = await axios.get(`${Url}/invoice/${id}`, config);
 
             if (response.data.viewLink) {
                 window.open(response.data.viewLink, "_blank");

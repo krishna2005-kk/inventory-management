@@ -9,7 +9,9 @@ module.exports = {
     get: async (req, res) => {
         try {
             // Check role or If id is present in params
-            const filter = req.params.id ? (req.user.role === ADMIN ? { _id: req.param.id, ...req.query } : { _id: req.params.id, userId: req.user.id, ...req.query }) : req.user.role === ADMIN ? { ...req.query } : { userId: req.user.id, ...req.query };
+            const filter = req.user.role === ADMIN
+                ? { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}) }
+                : { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}), userId: req.user.id };
 
             const income = await DB.income.find(filter).sort({ createdAt: -1 });
             const totalAmount = income.reduce((sum, exp) => sum + (exp.amount || 0), 0);
@@ -55,7 +57,7 @@ module.exports = {
         try {
             if (!(await DB.income.findOne({ _id: req.params.id, userId: req.user.id }))) return response.NOT_FOUND({ res, message: messages.INCOME_NOT_FOUND })
 
-            await DB.income.findByIdAndDelete({ _id: req.params.id, userId: req.user.id })
+            await DB.income.findOneAndDelete({ _id: req.params.id, userId: req.user.id })
             return response.OK({ res, message: messages.INCOME_DELETED_SUCCESSFULLY })
         } catch (error) {
             console.error("Error in deleting income", error)

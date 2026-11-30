@@ -4,7 +4,7 @@ import { Url, config } from "../../Url";
 import { toast } from "react-toastify";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUserPlus, faUserSlash, faEye, faFilePen , faSearch } from "@fortawesome/free-solid-svg-icons";
+import { faUserPlus, faUserSlash, faFilePen, faSearch } from "@fortawesome/free-solid-svg-icons";
 import "./VendorList.css";
 
 const VendorList = (props) => {
@@ -26,6 +26,7 @@ const VendorList = (props) => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleDelete = async (vendorID) => {

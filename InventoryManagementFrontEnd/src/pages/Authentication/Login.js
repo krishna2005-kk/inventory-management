@@ -50,7 +50,7 @@ const Login = () => {
                     localStorage.setItem("username", res.data.payload.name);
                     navigate("/dashboard");
                     toast.success("Login Successfully");
-                    
+
                     // Delay refresh to show toast and add loading spinner
                     setTimeout(() => {
                         window.location.reload();
@@ -68,6 +68,8 @@ const Login = () => {
             return toast.error(error.response.data.message);
         }
     };
+   
+
 
     return (
         <div className="login-container">

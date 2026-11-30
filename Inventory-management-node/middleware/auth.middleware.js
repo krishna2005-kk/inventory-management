@@ -9,7 +9,7 @@ const auth = (req, res, next) => {
         const token = req.headers.token;
 
         // Verify token
-        jwt.verify(token, process.env.SECRET_KEY, (err, decoded) => {
+        jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
             if (err) {
                 if (err.name === "TokenExpiredError") {
                     return response.TOKEN_EXPIRED({ res, err });

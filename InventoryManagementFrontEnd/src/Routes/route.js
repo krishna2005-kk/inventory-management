@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Sidebar from "../component/Sidebar";
 import Header from "../component/Header";
 import axios from "axios";
-import { Url, config } from "../Url";
+import { Url, ServerUrl, config } from "../Url";
 import ExpiryPopup from "../component/ExpiryPopup"; // Import the custom popup
 import moment from "moment";
 
@@ -24,7 +24,6 @@ const ProtectedRoute = (props) => {
     const Cmp = props.element;
     const navigate = useNavigate();
     const [profilePicture, setProfilePicture] = useState(null);
-    const [reload, setReload] = useState(false);
     const [showExpiryPopup, setShowExpiryPopup] = useState(false); // State to control expiry popup
 
     // Fetch user data and check plan expiry
@@ -35,7 +34,7 @@ const ProtectedRoute = (props) => {
 
             // Set profile picture
             if (userData.profileImage) {
-                setProfilePicture(`http://localhost:5500${userData.profileImage}`);
+                setProfilePicture(`${ServerUrl}${userData.profileImage}`);
             }
 
             // Check if the plan has expired
@@ -57,7 +56,7 @@ const ProtectedRoute = (props) => {
         } else {
             fetchUserData();
         }
-    }, [navigate, reload]);
+    }, [navigate]);
 
     // Handle expiry popup close
     const handleExpiryPopupClose = () => {

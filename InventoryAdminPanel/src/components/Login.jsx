@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import loginImage from "../assets/loginImage.png";
 import "../styles/Login.css";
@@ -25,10 +25,17 @@ const Login = () => {
             return;
         }
 
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+
         try {
             const response = await axios.post(URL, { username, password });
 
             if (response.data?.payload?.token) {
+                if (response.data.payload.role !== "admin") {
+                    setError("This account does not have Admin access.");
+                    return;
+                }
                 localStorage.setItem("token", response.data.payload.token);
                 localStorage.setItem("username", response.data.payload.name);
                 navigate("/dashboard");
@@ -71,7 +78,7 @@ const Login = () => {
                     </form>
                     <div className="navigation-link">
                         <p>
-                            Don't have an account? <Link to="/signup">Signup</Link>
+                            Admin accounts are created by an existing administrator.
                         </p>
                     </div>
                 </div>

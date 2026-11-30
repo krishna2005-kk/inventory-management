@@ -3,11 +3,13 @@ const SaleItem = require("../models/sale-item.model");
 const SaleBill = require("../models/saleBill.model");
 const Vendor = require("../models/vendor.model");
 const Customer = require("../models/customer.model");
+const mongoose = require("mongoose");
 
 const getChatbotResponse = async (req, res) => {
     try {
         const { query } = req.body;
         const lowerCaseQuery = query.toLowerCase();
+        const userObjectId = new mongoose.Types.ObjectId(req.user.id);
 
         // ✅ Basic Greetings
         if (["hi", "hello", "hey", "hii"].includes(lowerCaseQuery)) {
@@ -34,7 +36,7 @@ const getChatbotResponse = async (req, res) => {
         if (lowerCaseQuery.includes("sales today")) {
             const today = new Date().toISOString().split("T")[0];
             const sales = await SaleBill.aggregate([
-                { $match: { billDate: new Date(today) } },
+                { $match: { userId: userObjectId, billDate: new Date(today) } },
                 { $group: { _id: null, totalSales: { $sum: "$totalAmount" } } }
             ]);
             return res.json({ response: `Today's total sales are ₹${sales[0]?.totalSales || 0}.` });
@@ -42,7 +44,7 @@ const getChatbotResponse = async (req, res) => {
 
         // ✅ Stock Query (Using Product Model)
         if (lowerCaseQuery.includes("lowest stock")) {
-            const lowestStockProduct = await Product.findOne().sort({ stock: 1 }).select("productName stock");
+            const lowestStockProduct = await Product.findOne({ userId: req.user.id }).sort({ stock: 1 }).select("productName stock");
             return res.json({
                 response: lowestStockProduct
                     ? `The lowest stock product is '${lowestStockProduct.productName}' with ${lowestStockProduct.stock} units left.`
@@ -52,25 +54,26 @@ const getChatbotResponse = async (req, res) => {
 
         // ✅ Total Products Query
         if (lowerCaseQuery.includes("total products")) {
-            const productCount = await Product.countDocuments();
+            const productCount = await Product.countDocuments({ userId: req.user.id });
             return res.json({ response: `You have ${productCount} products in stock.` });
         }
 
         // ✅ Vendors Count
         if (lowerCaseQuery.includes("total vendors")) {
-            const vendorCount = await Vendor.countDocuments();
+            const vendorCount = await Vendor.countDocuments({ userId: req.user.id });
             return res.json({ response: `You have ${vendorCount} registered vendors.` });
         }
 
         // ✅ Total Customers
         if (lowerCaseQuery.includes("total customers")) {
-            const customerCount = await Customer.countDocuments();
+            const customerCount = await Customer.countDocuments({ userId: req.user.id });
             return res.json({ response: `There are ${customerCount} active customers.` });
         }
 
         // ✅ Highest Sold Product (Using SaleItem Model)
         if (lowerCaseQuery.includes("highest sold product")) {
             const highestSoldProduct = await SaleItem.aggregate([
+                { $match: { userId: userObjectId } },
                 { $group: { _id: "$productId", totalSold: { $sum: "$qty" } } },
                 { $sort: { totalSold: -1 } },
                 { $limit: 1 }

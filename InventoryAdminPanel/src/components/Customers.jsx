@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { FaTrash, FaCheck, FaTimes } from "react-icons/fa";
 import "../styles/Customers.css";
 import { Url, config } from "../Url";
 import { toast } from "react-toastify";
 
+const URL = Url + "/user";
+
 const Customers = () => {
     const [customers, setCustomers] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [filterStatus, setFilterStatus] = useState("all");
 
-    const URL = Url + "/user";
-
     // Fetch customers from API
-    const fetchCustomers = async () => {
+    const fetchCustomers = useCallback(async () => {
         try {
-            const response = await axios.get(`${URL}/data`);
+            const response = await axios.get(`${URL}/data`, config);
             if (response.data.success) {
                 const formattedCustomers = response.data.payload.map((user) => ({
                     id: user._id,
@@ -32,11 +32,11 @@ const Customers = () => {
         } catch (error) {
             console.error("Error fetching customer data:", error);
         }
-    };
+    }, []);
 
     useEffect(() => {
         fetchCustomers();
-    }, []);
+    }, [fetchCustomers]);
 
     // Delete customer
     const handleDelete = async (id) => {

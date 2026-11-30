@@ -95,6 +95,7 @@ const SalesBill = () => {
         if (isUpdating && params.id && allProducts.length > 0) {
             fetchSaleBill(params.id);
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isUpdating, params.id, allProducts]);
 
     // Add a new product row

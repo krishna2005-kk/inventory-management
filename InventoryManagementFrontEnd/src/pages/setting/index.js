@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { Url, config } from "../../Url";
+import { Url, ServerUrl, config } from "../../Url";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -31,7 +31,7 @@ const SettingsPage = () => {
             const response = await axios.get(`${Url}/user`, config);
             const userData = response.data.payload[0];
             if (userData.profileImage) {
-                setProfilePicture(`http://localhost:5500${userData.profileImage}`);
+                setProfilePicture(`${ServerUrl}${userData.profileImage}`);
             } else setProfilePicture(defaultProfilePicture);
             setEmail(userData.email || "N/A");
             setUsername(userData.username || "N/A");

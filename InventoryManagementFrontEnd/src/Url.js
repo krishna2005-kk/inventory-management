@@ -1,15 +1,14 @@
-const Url = "https://inventory-management-node.onrender.com/api";
-
-let token = localStorage.getItem("token");
-
-const headers = {
-    "ngrok-skip-browser-warning": true,
-    "Content-Type": "application/json;charset=UTF-8",
-    "Access-Control-Allow-Origin": "*",
-    token: token,
-};
+const Url = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const ServerUrl = Url.replace(/\/api\/?$/, "");
 
 const config = {
-    headers: headers,
+    get headers() {
+        const token = localStorage.getItem("token");
+        return {
+            "ngrok-skip-browser-warning": "true",
+            "Content-Type": "application/json;charset=UTF-8",
+            ...(token ? { token } : {}),
+        };
+    },
 };
-export { Url, config };
+export { Url, ServerUrl, config };

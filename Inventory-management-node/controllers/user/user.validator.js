@@ -13,7 +13,6 @@ module.exports = {
         body: Joi.object({
             username: Joi.string().required(),
             password: Joi.string().required(),
-            role: Joi.string(),
             email: Joi.string()
                 .pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)
                 .required()
@@ -22,7 +21,23 @@ module.exports = {
                     "string.empty": "Email field cannot be empty",
                     "any.required": "Email is required",
                 }),
-            isActive: Joi.boolean().default(true),
+        }),
+    }),
+
+    createAdmin: validate({
+        body: Joi.object({
+            username: Joi.string().required(),
+            password: Joi.string().min(6).required().messages({
+                "string.min": "Password must be at least 6 characters long",
+            }),
+            email: Joi.string()
+                .pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)
+                .required()
+                .messages({
+                    "string.pattern.base": "Please enter a valid email address",
+                    "string.empty": "Email field cannot be empty",
+                    "any.required": "Email is required",
+                }),
         }),
     }),
 
@@ -43,8 +58,6 @@ module.exports = {
             state: Joi.string(),
             shopName: Joi.string(),
             profileImage: Joi.string().allow(""),
-            expiryDate: Joi.date(),
-            plan: Joi.string(),
         })
     }),
 
@@ -72,20 +85,13 @@ module.exports = {
                     "string.empty": "Email field cannot be empty",
                     "any.required": "Email is required",
                 }),
-            otp: Joi.number()
+            otp: Joi.string().pattern(/^\d{4}$/).required()
         })
     }),
 
     resetPassword: validate({
         body: Joi.object({
-            email: Joi.string()
-                .pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)
-                .required()
-                .messages({
-                    "string.pattern.base": "Please enter a valid email address",
-                    "string.empty": "Email field cannot be empty",
-                    "any.required": "Email is required",
-                }),
+            resetToken: Joi.string().required(),
             password: Joi.string().required()
         })
     })

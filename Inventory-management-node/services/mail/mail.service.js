@@ -6,7 +6,7 @@ const transporter = require("../../config/mail.config")
 module.exports = {
     sendOTP: async ({ email, name, otp }) => {
         let mailOptions = {
-            from: process.env.EMAIL_USER,
+            from: process.env.EMAIL_USER || process.env.EMAIL,
             to: `${email}`,
             subject: "Stock Tracker",
             text: 'One Time Password To Verify Your Account',

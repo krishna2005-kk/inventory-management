@@ -30,7 +30,7 @@ const SettingsPage = () => {
             const response = await axios.get(`${Url}/user`, config);
             const userData = response.data.payload[0];
             if (userData.profileImage) {
-                setProfilePicture(`http://localhost:5500${userData.profileImage}`);
+                setProfilePicture(`http://localhost:5000${userData.profileImage}`);
             } else setProfilePicture(defaultProfilePicture);
             setEmail(userData.email || "N/A");
             setUsername(userData.username || "N/A");

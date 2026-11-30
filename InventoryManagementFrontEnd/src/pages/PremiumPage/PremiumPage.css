@@ -127,6 +127,21 @@
   background-color: #2563eb;
 }
 
+.buy-now-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.payment-error {
+  max-width: 800px;
+  margin: 1rem auto;
+  padding: 0.75rem 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 0.375rem;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 /* Additional Features Section */
 .additional-features {
   margin-top: 4rem;

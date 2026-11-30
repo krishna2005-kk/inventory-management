@@ -15,7 +15,7 @@ const Report = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
-    const [recordsPerPage, setRecordsPerPage] = useState(10);
+    const [recordsPerPage] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
     const [filter, setFilter] = useState("all");
     const [showGST, setShowGST] = useState(false);
@@ -48,6 +48,7 @@ const Report = () => {
 
     useEffect(() => {
         fetchReports();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Filter data based on search query, transaction type, and GST toggle

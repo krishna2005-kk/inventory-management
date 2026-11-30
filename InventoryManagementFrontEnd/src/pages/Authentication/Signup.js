@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Validation from "./SignupValidation";
-import { Url } from "../../Url";
+import { Url, config } from "../../Url";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -37,28 +37,64 @@ const Signup = () => {
         setShowPassword(!showPassword);
     };
 
+    // const handleSubmit = async (event) => {
+    //     event.preventDefault();
+    //     setErrors(Validation(values));
+    //     try {
+    //         if (!errors.username && !errors.password && !errors.email) {
+    //             const res = await axios.post(URL, values);
+
+    //             if (res.data.success) {
+    //                 console.log("New User Created:", res.data.payload.newUser);
+    //                 navigate("/");
+    //                 return toast.success("Signup Successfully");
+    //             } else {
+    //                 alert("Signup failed");
+    //                 setValues({ username: "", email: "", password: "" });
+    //             }
+    //         }
+    //     } catch (error) {
+    //         console.log(error);
+    //         setValues({ username: "", email: "", password: "" });
+    //         return toast.error(error.response.data.message);
+    //     }
+    // };
     const handleSubmit = async (event) => {
         event.preventDefault();
-        setErrors(Validation(values));
-        try {
-            if (!errors.username && !errors.password && !errors.email) {
-                const res = await axios.post(URL, values);
+        const validationErrors = Validation(values);
+        setErrors(validationErrors);
+
+        if (Object.keys(validationErrors).length === 0) {
+            try {
+                const res = await axios.post(URL, values, config);
 
                 if (res.data.success) {
                     console.log("New User Created:", res.data.payload.newUser);
                     navigate("/");
-                    return toast.success("Signup Successfully");
+                    toast.success("Signup Successfully");
                 } else {
-                    alert("Signup failed");
-                    setValues({ username: "", email: "", password: "" });
+                    toast.error(res.data.message || "Signup failed");
                 }
+            } catch (error) {
+                console.log(error);
+                const serverData = error?.response?.data;
+                const extractedServerMessage =
+                    serverData?.message ||
+                    serverData?.errors?.message ||
+                    serverData?.error ||
+                    serverData?.msg ||
+                    (typeof serverData === "string" ? serverData : "");
+
+                const fallbackMessage = !error?.response && error?.request
+                    ? "Cannot reach server. Check the backend API URL."
+                    : "Signup failed";
+
+                toast.error(extractedServerMessage || fallbackMessage);
             }
-        } catch (error) {
-            console.log(error);
-            setValues({ username: "", email: "", password: "" });
-            return toast.error(error.response.data.message);
         }
     };
+
+
 
     return (
         <div className="signup-container">

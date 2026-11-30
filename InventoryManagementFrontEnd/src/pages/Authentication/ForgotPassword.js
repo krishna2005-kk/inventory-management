@@ -11,6 +11,7 @@ const ForgotPassword = () => {
     const [otpSent, setOtpSent] = useState(false);
     const [otp, setOtp] = useState("");
     const [isVerified, setIsVerified] = useState(false);
+    const [resetToken, setResetToken] = useState("");
     const [errors, setErrors] = useState({});
     const navigate = useNavigate();
 
@@ -43,7 +44,13 @@ const ForgotPassword = () => {
         try {
             const response = await axios.post(`${Url}/user/verify-otp`, { email, otp });
             if (response.data.success) {
+                const token = response.data?.payload?.resetToken;
+                if (!token) {
+                    toast.error("Password reset token was not returned by the server.");
+                    return;
+                }
                 setIsVerified(true);
+                setResetToken(token);
                 toast.success("OTP verified successfully.");
             } else {
                 toast.error("Invalid OTP. Please try again.");
@@ -55,7 +62,7 @@ const ForgotPassword = () => {
     };
 
     const handleResetPassword = async () => {
-        navigate("/reset-password", { state: { email } });
+        navigate("/reset-password", { state: { resetToken } });
     };
 
     return (

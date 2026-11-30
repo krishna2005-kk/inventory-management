@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link, useLocation } from "react-router-dom";
-import { FaHome, FaUsers, FaCog, FaSignOutAlt } from "react-icons/fa";
+import { FaHome, FaUsers, FaCog, FaSignOutAlt, FaUserPlus } from "react-icons/fa";
 import { toast } from "react-toastify";
 import LogoutModal from "./LogoutModal";
 import logo from "../assets/StockNest.jpg";
@@ -13,6 +13,8 @@ const Sidebar = () => {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("username");
     toast.success("Logged out successfully!");
     navigate("/login");
   };
@@ -45,6 +47,12 @@ const Sidebar = () => {
             <Link to="/customers" className="menu-link">
               <FaUsers className="icon" />
               <span>Customers</span>
+            </Link>
+          </li>
+          <li className={location.pathname === "/signup" ? "active" : ""}>
+            <Link to="/signup" className="menu-link">
+              <FaUserPlus className="icon" />
+              <span>Create Admin</span>
             </Link>
           </li>
           <li className={location.pathname === "/settings" ? "active" : ""}>

@@ -8,7 +8,9 @@ module.exports = {
     getSale: async (req, res) => {
         try {
             // Check if id is present in params
-            const filter = req.params.id ? (req.user.role === ADMIN ? { _id: req.params.id, ...req.query } : { _id: req.params.id, userId: req.user.id, ...req.query }) : req.user.role === ADMIN ? { ...req.query } : { userId: req.user.id, ...req.query };
+            const filter = req.user.role === ADMIN
+                ? { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}) }
+                : { ...req.query, ...(req.params.id ? { _id: req.params.id } : {}), userId: req.user.id };
 
             // Fetch saleBill & saleItems with populated productId and customerId
             const saleBills = await DB.sale.find(filter)
@@ -20,7 +22,8 @@ module.exports = {
             const saleBillIds = saleBills.map(bill => bill._id);
 
             const saleItems = await DB.saleItem.find({
-                saleBillId: { $in: saleBillIds }
+                saleBillId: { $in: saleBillIds },
+                ...(req.user.role === ADMIN ? {} : { userId: req.user.id })
             })
                 .populate("productId", "-createdAt -updatedAt -userId")
                 .lean()
@@ -50,22 +53,28 @@ module.exports = {
     /* Create Sale Bill API */
     create: async (req, res) => {
         try {
-            let { customerId, saleBillItems } = req.body
-            userId = req.user.id
+            const { customerId, saleBillItems } = req.body;
+            const userId = req.user.id;
             if (!(await DB.customer.findOne({ _id: customerId, userId }))) return response.NOT_FOUND({ res, message: messages.CUSTOMER_NOT_FOUND });
 
             let insufficientStockProducts = [];
             let productUpdates = [];
 
+            const requestedQtyByProduct = new Map();
             for (const item of saleBillItems) {
-                const product = await DB.product.findOne({ _id: item.productId, userId });
+                const key = String(item.productId);
+                requestedQtyByProduct.set(key, (requestedQtyByProduct.get(key) || 0) + item.qty);
+            }
+
+            for (const [productId, qty] of requestedQtyByProduct) {
+                const product = await DB.product.findOne({ _id: productId, userId });
                 if (!product) {
-                    return response.NOT_FOUND({ res, message: `Product with ID ${item.productId} not found` });
+                    return response.NOT_FOUND({ res, message: `Product with ID ${productId} not found` });
                 }
-                if (product.stock < item.qty) {
-                    insufficientStockProducts.push({ productId: item.productId, productName: product.name, availableStock: product.stock });
+                if (product.stock < qty) {
+                    insufficientStockProducts.push({ productId, productName: product.productName, availableStock: product.stock });
                 } else {
-                    productUpdates.push({ productId: item.productId, qty: item.qty });
+                    productUpdates.push({ productId, qty });
                 }
             }
 
@@ -92,7 +101,7 @@ module.exports = {
 
             // Update stock in product model
             for (const update of productUpdates) {
-                await DB.product.findByIdAndUpdate(update.productId, { $inc: { stock: -update.qty } }, { new: true });
+                await DB.product.findOneAndUpdate({ _id: update.productId, userId }, { $inc: { stock: -update.qty } }, { new: true });
             }
 
             // Create transaction reports
@@ -130,44 +139,52 @@ module.exports = {
             if (!existingSaleBill) return response.NOT_FOUND({ res, message: messages.SALE_NOT_FOUND });
 
             // Retrieve existing sale items to adjust stock
-            const existingItems = await DB.saleItem.find({ saleBillId });
+            const existingItems = await DB.saleItem.find({ saleBillId, userId });
+            const customerId = req.body.customerId || existingSaleBill.customerId;
+            if (!(await DB.customer.findOne({ _id: customerId, userId }))) {
+                return response.NOT_FOUND({ res, message: messages.CUSTOMER_NOT_FOUND });
+            }
 
-            // Restore old stock (increase stock since the sale is being updated)
+            const previousQtyByProduct = new Map();
             for (const item of existingItems) {
-                await DB.product.findByIdAndUpdate(item.productId, { $inc: { stock: item.qty } }, { new: true });
+                const key = String(item.productId);
+                previousQtyByProduct.set(key, (previousQtyByProduct.get(key) || 0) + item.qty);
             }
-
-            // Delete existing sale items
-            await DB.saleItem.deleteMany({ saleBillId });
-
-            // Check all products existence
-            let productUpdates = [];
+            const requestedQtyByProduct = new Map();
             for (const item of saleBillItems) {
-                const product = await DB.product.findOne({ _id: item.productId, userId });
+                const key = String(item.productId);
+                requestedQtyByProduct.set(key, (requestedQtyByProduct.get(key) || 0) + item.qty);
+            }
+
+            const productUpdates = [];
+            for (const [productId, qty] of requestedQtyByProduct) {
+                const product = await DB.product.findOne({ _id: productId, userId });
                 if (!product) {
-                    return response.NOT_FOUND({ res, message: `Product with ID ${item.productId} not found` });
+                    return response.NOT_FOUND({ res, message: `Product with ID ${productId} not found` });
                 }
 
-                // Check if requested quantity is greater than available quantity
-                if (item.qty > product.stock) {
-                    // Minus stock to revert the above process
-                    for (const item of existingItems) {
-                        await DB.product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.qty } }, { new: true });
-                    }
-                    return response.BAD_REQUEST({ res, message: `Insufficient stock for Product ID ${item.productId}. Available quantity: ${product.qty}` });
+                const availableStock = product.stock + (previousQtyByProduct.get(productId) || 0);
+                if (qty > availableStock) {
+                    return response.BAD_REQUEST({ res, message: `Insufficient stock for Product ID ${productId}. Available quantity: ${availableStock}` });
                 }
-                productUpdates.push({ productId: item.productId, qty: item.qty });
+                productUpdates.push({ productId, qty });
             }
+
+            // All requested entities and stock levels are validated before changing inventory.
+            for (const item of existingItems) {
+                await DB.product.findOneAndUpdate({ _id: item.productId, userId }, { $inc: { stock: item.qty } });
+            }
+            await DB.saleItem.deleteMany({ saleBillId, userId });
 
             // Update Sale Bill
-            await DB.sale.findByIdAndUpdate(saleBillId, { ...req.body }, { new: true });
+            await DB.sale.findOneAndUpdate({ _id: saleBillId, userId }, { ...req.body, customerId }, { new: true });
 
             // Create new sale items
             const newSaleItems = saleBillItems.map(item => ({
                 userId,
                 productId: item.productId,
                 saleBillId,
-                customerId: existingSaleBill.customerId,
+                customerId,
                 qty: item.qty,
                 unit: item.unit,
                 rate: item.rate,
@@ -180,14 +197,15 @@ module.exports = {
 
             // Update stock in product model (decrease stock)
             for (const update of productUpdates) {
-                await DB.product.findByIdAndUpdate(update.productId, { $inc: { stock: -update.qty } }, { new: true });
+                await DB.product.findOneAndUpdate({ _id: update.productId, userId }, { $inc: { stock: -update.qty } });
             }
 
             // Update report
-            if (await DB.report.findOne({ saleBillId })) {
-                await DB.report.findOneAndUpdate({ saleBillId }, {
+            if (await DB.report.findOne({ saleBillId, userId })) {
+                await DB.report.findOneAndUpdate({ saleBillId, userId }, {
                     billNo: req.body.billNo,
                     billDate: req.body.billDate,
+                    customerId,
                     amount: req.body.totalAmount,
                     GSTPercentage: req.body.GSTPercentage,
                     GSTAmount: req.body.GSTAmount,
@@ -205,11 +223,18 @@ module.exports = {
     /* Delete Sale Bill API */
     delete: async (req, res) => {
         try {
-            if (!(DB.sale.findOne(req.params.id))) return response.NOT_FOUND({ res, message: messages.SALE_NOT_FOUND });
+            const userId = req.user.id;
+            const saleBill = await DB.sale.findOne({ _id: req.params.id, userId });
+            if (!saleBill) return response.NOT_FOUND({ res, message: messages.SALE_NOT_FOUND });
 
-            await DB.sale.findByIdAndDelete(req.params.id)
-            await DB.saleItem.deleteMany({ saleBillId: req.params.id })
-            await DB.report.deleteMany({ saleBillId: req.params.id })
+            const saleItems = await DB.saleItem.find({ saleBillId: req.params.id, userId });
+            for (const item of saleItems) {
+                await DB.product.findOneAndUpdate({ _id: item.productId, userId }, { $inc: { stock: item.qty } });
+            }
+
+            await DB.sale.deleteOne({ _id: req.params.id, userId });
+            await DB.saleItem.deleteMany({ saleBillId: req.params.id, userId });
+            await DB.report.deleteMany({ saleBillId: req.params.id, userId });
 
             return response.OK({ res, message: messages.SALE_DELETED_SUCCESSFULLY });
         } catch (error) {

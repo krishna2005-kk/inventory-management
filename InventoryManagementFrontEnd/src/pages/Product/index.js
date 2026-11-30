@@ -4,7 +4,7 @@ import { Url, config } from "../../Url";
 import { ToastContainer, toast } from "react-toastify";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFileCirclePlus, faFilePen, faTrashCan, faSearch, faEye } from "@fortawesome/free-solid-svg-icons";
+import { faFileCirclePlus, faFilePen, faTrashCan, faSearch } from "@fortawesome/free-solid-svg-icons";
 import "./ProductList.css";
 
 const ProductList = (props) => {
@@ -26,6 +26,7 @@ const ProductList = (props) => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleDelete = async (productID) => {

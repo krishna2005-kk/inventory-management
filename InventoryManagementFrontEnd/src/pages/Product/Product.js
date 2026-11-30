@@ -14,7 +14,7 @@ const Product = (props) => {
         hsnCode: "",
     });
 
-    const [loading, setLoading] = useState(false);
+    const [, setLoading] = useState(false);
 
     const URL = Url + "/product";
 
@@ -76,6 +76,7 @@ const Product = (props) => {
 
     useEffect(() => {
         fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const handleCancel = () => {

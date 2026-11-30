@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
+import { Url, config } from "../Url";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRobot, faPaperPlane, faTimes, faTrash } from "@fortawesome/free-solid-svg-icons";
 import "../Css/Chatbot.css";
@@ -22,7 +23,7 @@ const Chatbot = () => {
     setInput("");
 
     try {
-        const response = await axios.post("http://localhost:5500/api/chatbot/query", { query: input });
+        const response = await axios.post(`${Url}/chatbot/query`, { query: input }, config);
         setMessages([...newMessages, { text: response.data.response, sender: "bot" }]);
     } catch (error) {
         console.error("Error in chatbot request:", error);
